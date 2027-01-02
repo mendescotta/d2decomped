@@ -26,19 +26,28 @@ FUN_00642da0 copies the result to act +0x478. This is not the map seed
 
 ## The game's map seed
 
-- **A new game** (`FUN_0052c280`): the seed is random (QueryPerformanceCounter
-  into the game's seed), unless one was forced (`DAT_00731004`, set by
-  `FUN_0052c320`), which sets game +0x84.
+- **A new game** (`FUN_0052c280`, from `FUN_00530930` as it's made): the game
+  seed (+0xd0) is `{FUN_00650de0(QueryPerformanceCounter's low word), 666}`
+  stepped once, and the map seed (+0x7c) `FUN_00650de0` of its low word
+  (0x52c2b6..0x52c2e3). `FUN_00650de0` adds the time and GetTickCount and
+  steps an LCG three times, 31 bits kept. A forced seed (`DAT_00731004`, set
+  by `FUN_0052c320`) is both, unstepped, and sets game +0x84.
 - **A single-player join** (`FUN_0056a090`): when the game is type 3, the
   seed wasn't forced, and the save's difficulty byte for this game's
   difficulty (d2s +0xa8) has 0x80, the game takes the save's map id
-  (d2s +0xab) as its seed. So a character keeps its Act 1 layout (the camp's
-  side, where the Blood Moor goes) game after game on one difficulty.
+  (d2s +0xab) as its map seed, +0x7c alone (0x56a217). So a character keeps
+  its Act 1 layout (the camp's side, where the Blood Moor goes) game after
+  game on one difficulty, while the game seed, and the region, object, proxy
+  and quest seeds `FUN_00530930` drew from it before the join, are the new
+  game's: no drop or roll comes again with the map.
 - **Saving** (PlrSave2.cpp, `FUN_00568f20`): d2s +0xab = game +0x7c.
 
-d2d: `game_seed` (main.cpp) picks it, `set_map_seed` (load.hpp) lays act 1
-out again and rebuilds the camp, and the World writes it back on saving.
-`--seed` forces one.
+d2d: `MapSeeds` (d2s/new_game.hpp) picks both, `set_map_seed`
+(gamedata_load.hpp) lays act 1 out again and rebuilds the camp when the map
+is another, and keeps the game's own seed (`GameData::game_seed`), which
+`new_game_seed` starts the game's rolls on; the World writes the map's back
+on saving. `--seed` forces both (`test_game_seed`; game.exe's:
+`tools/emu/new_game_map.py`).
 
 
 
@@ -1573,7 +1582,10 @@ status, links +0x1c / +0xe8; FUN_0061b210 moves it).
 - **Leaving** (the old room2): FUN_0061b5b0 lowers each counter it raised
   and runs 0x744394's callbacks. These set the status to the shallowest
   set counter (FUN_0061b4f0). At status 4, FUN_0061b560 frees the tiles
-  (FUN_0066f1a0) only when DRLG act +0x8c & 1 (FUN_00642a00). That bit is
+  (FUN_0066f1a0) only when DRLG act +0x8c & 1 (FUN_00642a00); read from
+  its bytes, a room already at status 4 returns untouched and the tiles
+  are freed when FUN_0061b4f0 brings an under-4 room up to 4
+  (**Verified**: `tools/emu/room_release_tiles_when_status4.py --mutation-check`). That bit is
   1 on the client (FUN_006194a0's client branch passes 1) and 0 on the
   server. The client's frame (FUN_0044c790 → FUN_0061b920) also brings
   up one status-2 room every 5 frames (`+0x45c` counts down from 5 on the

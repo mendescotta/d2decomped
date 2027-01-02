@@ -178,7 +178,7 @@ Sets rec+0xa = 1, rec+0xd = 6 and rec+0x10 = 3. Allocates data (0x1bc bytes, FUN
 | +0xa8 | FUN_005921b0 | talk closed |
 | +0xac | FUN_00596de0 | level change |
 | +0xb0 | FUN_00592e20 | event 4; if +9, runs LAB_00592130 over players |
-| +0xb8 | FUN_00592e60 | event 6 (never raised: stubs.md); if !data+0x4f and state < 6: state 3, then 592bd0 |
+| +0xb8 | FUN_00592e60 | event 6 (stubs.md: the slot's wrapper does not fire in 1.14d); traced (tools/emu/quest_a1_cain_event6_rewind.py): when byte data+0x4f is not 1 and the record state is at most 5, it sets the state to 3 through FUN_00544350 (record, EDX 3, a1q4.cpp line 0x501) and then runs the rewind pass FUN_00592bd0 on the record |
 | +0xc0 | FUN_00593e70 | monster death (Cow King) |
 | +0xc4 | FUN_00592c80 | quest item removed |
 | +0xc8 | LAB_00592cf0 | player leaves game |
@@ -450,7 +450,7 @@ up the rejoin before the stones existed, and a save with the stones lit
 | FUN_00594450 | gets the portal coords |
 | FUN_00594360 | returns the coords while +0x96 and !+0x92 |
 | FUN_005944f0 | Cain enters: +0x91 = 1, +0x52 = 1; spawns camp Cain if the start pos is known (FUN_005940e0 path); camp-side portal (+0x96, +0xa4) |
-| FUN_005945f0 | sets +0x92 |
+| FUN_005945f0 | sets +0x92 (checked by `tools/emu/quests_act1_helpers.py --mutation-check`) |
 | FUN_00594610 | reads +0x93, used by FUN_00572c10 (npc 0x92 interact) |
 
 The first think (`FUN_005e77a0`, command 3 still empty) calls `FUN_005944b0`; it returns 0 when +0x67 is set already (a second Cain unit on the record), and the think takes `FUN_005944f0` instead, then takes his life (0x5e7829: `FUN_00627260(unit, 6, 0, 0)`, stat 6 removed) and asks for mode 0xc (DD) at his own subtile (0x5e7844: `FUN_005ddfc0(game, unit, 0xc, x, y)` -> `FUN_005a7e60` / `FUN_005a7c20(game, request, 1)`; mode table 0x6e2260 row 12 starts at 0x5a7390 (no Ghidra function): `FUN_005a6520` when the unit isn't in mode 0, mode 12, unit timers 8 and 9 dropped by `FUN_00540e60`). Either way the think then sets AI +0x14 = 1, +0x18 = 0 and idles 1 (`FUN_005de080`), which finds the unit out of mode 1 and asks for mode 1 (`FUN_005a73e0`) with itself as the target, AI event 2 at the frame + 1: so he stands in NU and the walk goes on to the spot +3, +3 off the unit. MonStats class 0x20f takes `FUN_0058a940` / `FUN_0058a980` in place of the note and take. d2d: `CainQuest::note_spot`, `tests/test_cain_spot.cpp`; oracle `tools/emu/quest_cain_spot.py`; the life cut `World::cain_step` (`CainWalk::lifeless`), `tests/game/test_cain_first_think.cpp`, oracle `tools/emu/quest_cain_first_think.py`.
@@ -1155,7 +1155,7 @@ the room's seed isn't taken.
 
 The stash and the belt aren't counted.
 
-**The request:** clicking identify runs `FUN_004b2020`. It opens a wait box (`FUN_004b7eb0`, 60 s timeout) and sends packet **0x34** `{u8 0x34, u32 npc guid}` via `FUN_00478680`.
+**The request:** clicking identify runs `FUN_004b2020`. It opens a wait box (`FUN_004b7eb0`, 60 s timeout) and sends packet **0x34** `{u8 0x34, u32 npc guid}` via `FUN_00478680` (checked by `tools/emu/quests_act1_helpers.py --mutation-check`).
 
 **The server:** table 0x6e0d18 [0x34] → `FUN_0054bba0` (the length must be 5) → `FUN_00578460(game, player, npcGuid)`:
 ```

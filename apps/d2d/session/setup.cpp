@@ -3,6 +3,7 @@
 // light, the HUD overlays.
 // This part: publishing the world, entering, saving, the game menu and the quest log. The rest
 // of ClientSession (session.hpp) is in this directory, by subsystem.
+#include "input/touch/pages.hpp"
 #include "session.hpp"
 
 #include "common.hpp"
@@ -274,13 +275,13 @@ auto ClientSession::enter() -> void {
         slide_from.clear();                          // a new View, not the next tick: nothing slides into it
         publish();
         if (scene && level) rain_join();
-        if (scene && level) load_automap(automap, automap_dir(world), character.name, scene->map_seed, level->layer, automap_cel_counts(*scene));
+        if (scene && level) load_automap(automap, automap_dir(world), character.name, automap_seeds(*scene), level->layer, automap_cel_counts(*scene));
     }
 
 // The automap's new cells go out with the save, as on leaving a game
 // (FUN_0045a5c0).
 auto ClientSession::save() -> std::string {
-        if (scene && level) save_automap(automap, automap_dir(world), character.name, scene->map_seed, level->layer);
+        if (scene && level) save_automap(automap, automap_dir(world), character.name, automap_seeds(*scene), level->layer);
         if (lan_client) { lan_leave(); return ""; }      // a joined game: the host's Save is ours
         for (auto& lan_player : lan_players) lan_send_save(lan_player);
         for (const auto& other : world.players) {         // the other co-op players' characters too, whatever level they're on
@@ -309,6 +310,8 @@ auto ClientSession::new_game() -> void {
 // to the registry's "Always Run" beside FUN_0047f130's "Mini Panel".
 auto ClientSession::game_ended() -> void {
         pad_last_panel = kPadFirstPanel;              // the next game's Start opens the inventory first
+        touch_last_page = touch::Page::Bag;
+        if (touch_settings.lesson.unsaved()) save_touch_settings();
         if (!cfg_file.empty() && !d2d::userdir::save_cfg(cfg_file, { { "mini_panel", mini_panel::saved(game_menu.restore_mini) },
                                                                      { "always_run", always_run::saved(run_toggled(), run_held) } }))
             d2d::log::warn("d2d.cfg: mini_panel and always_run not saved");
@@ -319,7 +322,7 @@ auto ClientSession::open_game_menu() -> void {
         game_menu.restore_automap = automap.open;
         game_menu.restore_mini = mini.open;
         automap.open = mini.open = belt_open = false;
-        inv_open = char_open = stash_open = cube_open = tree_open = quest_log.open = hireling.open = party.open = false;
+        inv_open = char_open = stash_open = cube_open = tree_open = quest_log.open = hireling.open = party.open = touch_more = touch_list.open = false;
         game_menu.expansion = character.expansion;
         game_menu.open = true;
         game_menu.show(0);
@@ -404,12 +407,12 @@ auto ClientSession::toggle_skill_tree() -> void {
 
 auto ClientSession::quest_log_button_now() const -> QuestLogButton {
         const bool left_open = left_panel_open();
-        return quest_log_button(quest_log, left_open, inv_open || tree_open, char_open);
+        return quest_log_button(quest_log, left_open, right_side_open(), char_open);
     }
 
 auto ClientSession::level_buttons_now() const -> LevelButtons {
         const bool left_open = left_panel_open();
-        auto out = level_buttons(character.stats, left_open, inv_open || tree_open, char_open, tree_open, store.npc >= 0, !coop_hud_hidden() && !touch_hides_classic_hud());
+        auto out = level_buttons(character.stats, left_open, right_side_open(), char_open, tree_open, store.npc >= 0, !coop_hud_hidden() && !touch_hides_classic_hud());
         out.stats_down = stats_down;
         out.skills_down = skills_down;
         return out;
