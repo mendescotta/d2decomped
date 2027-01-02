@@ -18,7 +18,6 @@
 #include <inventory.hpp>
 #include <wear.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
