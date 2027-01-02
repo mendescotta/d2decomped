@@ -974,7 +974,7 @@ struct ClientSession {
     [[nodiscard]] bool touch_enemy_near() const;
     void touch_update_layout();
     void load_touch_settings();
-    void save_touch_settings() const;
+    void save_touch_settings();
     void touch_drink(int column);
     void touch_globe_tap(const touch::GlobePress::Tap& tap);
     bool touch_field_event(std::int64_t finger, touch::Phase phase, float x, float y);

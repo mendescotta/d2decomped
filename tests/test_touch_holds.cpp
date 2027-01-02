@@ -232,6 +232,8 @@ int main() try {
         assert(death.frame(true, 1000) && !death.frame(true, 1016) && !death.ready(1999));
         assert(!death.event(1, Phase::Up, 1100));                                             // down since the fight
         assert(!death.event(2, Phase::Down, 1900) && !death.event(2, Phase::Up, 2100));       // still tapping in it
+        const bool early_down = death.event(8, Phase::Down, 996), early_up = death.event(8, Phase::Up, 1050);
+        assert(!early_down && !early_up);                                                     // put down just before the frame it came up in
         assert(death.ready(2000));
         assert(!death.event(3, Phase::Down, 2200) && !death.event(4, Phase::Up, 2210) && !death.event(3, Phase::Move, 2220));
         assert(death.event(3, Phase::Up, 2300) && !death.event(3, Phase::Up, 2310));
