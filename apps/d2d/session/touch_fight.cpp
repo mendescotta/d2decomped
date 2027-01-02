@@ -219,6 +219,7 @@ bool ClientSession::touch_field_event(std::int64_t finger, touch::Phase phase, f
     if (button == touch::kMap) { touch_toggle_map(); return true; }
     if (button == touch::kNames) {
         touch_settings.names = !touch_settings.names;
+        touch_input.feedback.pulse(touch::kNames, touch::FeedbackKind::Accepted, wall_ms);
         save_touch_settings();
         touch_tell(touch_settings.names ? "Item names on" : "Item names off", touch::Feel::Tick);
         touch_play_ui_click(touch::UiClick::Map, 10 + int(touch_settings.names));
