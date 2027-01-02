@@ -374,7 +374,6 @@ void ClientSession::draw_touch_barter(TouchPainter& paint, const d2d::d2s::Item*
     constexpr TouchColour kYes{ 20, 84, 24 }, kYesEdge{ 110, 220, 100 };
     const auto barter = touch_barter();
     if (!barter.shown()) return;
-    const auto& trade = net_game->trade;
     const auto& font = scene->font;
     const auto pressed = [&](touch::BagPart part) { return touch_bag.down.on({ BagButton::kPart, part, -1 }); };
     const auto line = [&](const touch::Box& box, const std::string& words, const TouchColour& colour) { paint.words_centred(font, box.centre_x(), middle_of(box, font), words, colour); };
@@ -383,10 +382,10 @@ void ClientSession::draw_touch_barter(TouchPainter& paint, const d2d::d2s::Item*
         static_cast<void>(paint.words(large, box.x + 12.f, middle_of(box, large), words, kLit));   // its end isn't needed
     };
     const auto partner = trade_partner();
-    const bool they_accept = trade.state == 5, we_accept = trade.state == 7;
+    const bool they_accept = trade_state() == 5, we_accept = trade_state() == 7;
     paint.panel(barter.panel);
     paint.well(barter.heading);
-    const auto gold = with_commas(trade.their_gold);
+    const auto gold = with_commas(offered_gold(false));
     const auto& number = scene->font24.line_height() > 0 ? scene->font24 : font;
     const float gold_wide = float(number.measure(gold)), high = barter.heading.height;
     static_cast<void>(paint.words(number, barter.heading.x + barter.heading.width - gold_wide - 14.f, middle_of(barter.heading, number), gold, kLit));   // as above
@@ -415,9 +414,9 @@ void ClientSession::draw_touch_barter(TouchPainter& paint, const d2d::d2s::Item*
         if (theirs && &item != shown && !d2d::rules::requirements_hold(scene->rules, character.items, item, wearer, d2d::game::required_level(*scene, item, std::max(character.character_class, 0)))) paint.fill(inset(box, 2.f), kUnfit, .35f);
     };
     draw_squares(paint, *scene, barter.theirs, touch::kBagColumns, touch::kBagRows, barter.cell);
-    for (const auto& [id, item] : net_game->store_items) draw_one(barter.theirs, item, true);
+    for (const auto* item : offered_items(false)) draw_one(barter.theirs, *item, true);
     draw_squares(paint, *scene, barter.ours, touch::kBagColumns, touch::kBagRows, barter.cell);
-    for (const auto& item : trade.ours) draw_one(barter.ours, item, false);
+    for (const auto* item : offered_items(true)) draw_one(barter.ours, *item, false);
     if (dragged) paint.outline(barter.ours, kTarget, 3);
 }
 
@@ -472,7 +471,7 @@ void ClientSession::draw_touch_bag(TouchPainter& paint) {
     if (barter.shown()) {
         paint.icon_button(frame.close, { .words = "Close" }, TouchPainter::Stone::Plain, pressed(touch::BagPart::Close));
         draw_touch_barter(paint, dragged);
-        paint.icon_button(layout.gold, { .words = with_commas(net_game->trade.our_gold), .sign = touch::Sign::Coins, .beside = true }, bag.gold_up ? TouchPainter::Stone::Chosen : TouchPainter::Stone::Lit, pressed(touch::BagPart::Gold));
+        paint.icon_button(layout.gold, { .words = with_commas(offered_gold(true)), .sign = touch::Sign::Coins, .beside = true }, bag.gold_up ? TouchPainter::Stone::Chosen : TouchPainter::Stone::Lit, pressed(touch::BagPart::Gold));
     } else if (layout.merc) draw_touch_merc(paint, layout, dragged, over);
     else draw_touch_worn(paint, layout, dragged, over);
     draw_touch_life(paint, layout.life);

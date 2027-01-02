@@ -22,6 +22,38 @@ namespace d2d::client {
 // NetGame::Trade's states: 0 none, 1 we asked, 2 they asked us, 3 and up the window (5 they accepted, 7 we did).
 auto ClientSession::trade_state() const -> int { return net_game ? net_game->trade.state : lan_trade_state(view.trade); }
 
+auto ClientSession::trade_partner() const -> std::string {
+        std::string with;
+        if (!net_game) with = view.trade.name;
+        else if (with = net_game->trade.with_name; with.empty()) {
+            if (const auto partner = net_game->units.find(net_game->trade.with); partner != net_game->units.end()) with = partner->second.name;
+        }
+        return with.empty() ? "Another player" : with;
+    }
+
+// A d2d LAN game's offers are our items on the trade page and View::trade's; a game.exe host's are NetGame::Trade's
+// and its stock.
+auto ClientSession::offered_items(bool ours) const -> std::vector<const d2d::d2s::Item*> {
+        std::vector<const d2d::d2s::Item*> items;
+        if (!net_game) {
+            if (!ours) { for (const auto& item : view.trade.theirs) items.push_back(&item); }
+            else {
+                for (const auto& item : character.items)
+                    if (item.location == d2d::d2s::item_location::kStored && item.panel == d2d::d2s::item_panel::kTrade) items.push_back(&item);
+            }
+        } else if (ours) {
+            for (const auto& item : net_game->trade.ours) items.push_back(&item);
+        } else {
+            for (const auto& [id, item] : net_game->store_items) items.push_back(&item);
+        }
+        return items;
+    }
+
+auto ClientSession::offered_gold(bool ours) const -> std::uint32_t {
+        if (net_game) return ours ? net_game->trade.our_gold : net_game->trade.their_gold;
+        return std::uint32_t(std::max(ours ? view.trade.our_gold : view.trade.their_gold, 0));
+    }
+
 // Accept, a request's or the window's.
 auto ClientSession::trade_accept() -> void {
         if (!net_game) { if (const auto pressed = lan_trade_accept(view.trade)) send(*pressed); return; }
@@ -69,26 +101,19 @@ auto ClientSession::draw_player_trade(const Canvas& framebuffer, int mouse_x, in
         const int state = trade_state();
         if (state == 0 || touch_barter().shown() || touch_trade_ask().window.shown()) return;   // by touch, drawn elsewhere
         std::vector<d2d::d2s::Item> theirs, ours;
-        std::string with;
-        std::uint32_t their_gold = 0, our_gold = 0;
         if (net_game) {
-            const auto& trade = net_game->trade;
             for (const auto& [id, stocked] : net_game->store_items) {
                 theirs.push_back(stocked);
                 theirs.back().location = d2d::d2s::item_location::kStored;
                 theirs.back().panel = kTheirOfferPanel;
             }
-            ours = trade.ours;
-            with = trade_partner();
-            their_gold = trade.their_gold; our_gold = trade.our_gold;
+            ours = net_game->trade.ours;
         } else {
             theirs = lan_trade_items(view.trade.theirs, kTheirOfferPanel);
             ours = lan_trade_items(character.items, kOurOfferPanel);
-            with = view.trade.name;
-            their_gold = std::uint32_t(std::max(view.trade.their_gold, 0)); our_gold = std::uint32_t(std::max(view.trade.our_gold, 0));
         }
-        draw_trade(framebuffer, *scene, state, with.empty() ? std::string("Another player") : with, character.name, theirs, ours, their_gold,
-                   our_gold, nullptr, mouse_x, mouse_y, nullptr, character.header.active_difficulty());
+        draw_trade(framebuffer, *scene, state, trade_partner(), character.name, theirs, ours, offered_gold(false),
+                   offered_gold(true), nullptr, mouse_x, mouse_y, nullptr, character.header.active_difficulty());
     }
 
 }  // namespace d2d::client

@@ -1188,12 +1188,4 @@ void ClientSession::trade_offer(int column, int row) {
     net_cursor = 0;
 }
 
-auto ClientSession::trade_partner() const -> std::string {
-    if (!net_game) return {};
-    const auto& trade = net_game->trade;
-    if (!trade.with_name.empty()) return trade.with_name;
-    const auto partner = net_game->units.find(trade.with);
-    return partner == net_game->units.end() || partner->second.name.empty() ? "Another player" : partner->second.name;
-}
-
 }  // namespace d2d::client

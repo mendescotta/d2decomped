@@ -80,7 +80,7 @@ void ClientSession::touch_open_page(touch::Page page) {
 
 /** The X, or a tap on the game. Points planned are asked about first, but never with an enemy near: the way out is quick then. */
 void ClientSession::touch_close_page() {
-    if (touch_trading()) { net_game->trade_cancel(); return; }
+    if (touch_trading()) { trade_decline(); return; }
     if (touch_work().shown()) { touch_work_tap(touch::BagPart::WorkCancel); return; }
     const auto page = touch_page();
     if ((page == touch::Page::Skills || page == touch::Page::Stats) && !touch_plan.empty() && !touch_enemy_near()) {

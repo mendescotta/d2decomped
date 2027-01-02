@@ -491,6 +491,9 @@ struct ClientSession {
     auto trade_decline() -> void;
     auto trade_offer_gold(std::uint32_t gold) -> void;
     auto trade_grid_click(int mouse_x, int mouse_y) -> void;
+    // Our offer or theirs: its items (the panel they carry differs by host) and its gold.
+    [[nodiscard]] auto offered_items(bool ours) const -> std::vector<const d2d::d2s::Item*>;
+    [[nodiscard]] auto offered_gold(bool ours) const -> std::uint32_t;
     auto draw_player_trade(const Canvas& framebuffer, int mouse_x, int mouse_y) -> void;
     auto draw_chat(const Canvas& framebuffer, bool left_open, bool right_open) const -> void;
     auto wrap_chat(const std::string& text, int width) const -> std::vector<std::string>;
@@ -1056,6 +1059,7 @@ struct ClientSession {
         struct Offering { int item = -1, column = 0, row = 0; };
         std::optional<Offering> offering;
         int offered = -1;
+        bool offered_theirs = false;             // whose offer that one is in
         enum class Wait { None, Lifted, Placed, Switched, Stowed } wait = Wait::None;
         /** Nothing chosen and nothing asked. */
         void put_down() { chosen = beside = sure = offered = -1; ask.reset(); stock = {}; gold_up = false; }

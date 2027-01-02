@@ -237,7 +237,7 @@ auto ClientSession::touch_item_box(const d2d::d2s::Item& item) const -> touch::B
     if (&item == touch_offered_item()) {
         const auto barter = touch_barter();
         const auto [wide, high] = d2d::rules::item_size(scene->rules, item.code);
-        return barter.cells(item.panel == 101 ? barter.ours : barter.theirs, item.column, item.row, wide, high);
+        return barter.cells(touch_bag.offered_theirs ? barter.theirs : barter.ours, item.column, item.row, wide, high);
     }
     if (&item == touch_stock_item()) {
         const auto [wide, high] = d2d::rules::item_size(scene->rules, item.code);
@@ -357,7 +357,7 @@ auto ClientSession::touch_bag_card() const -> BagCard {
                 if (differences.empty()) wrapped("No difference", kGold);
             }
         }
-        if (offered && item->panel == 101) wrapped("Cancel the trade to take it back", kGold);
+        if (offered && !touch_bag.offered_theirs) wrapped("Cancel the trade to take it back", kGold);
         if (for_sale) {
             const auto base = scene->rules.item_base.find(item->code);
             card.choices = { { BagAction::Buy, "Buy" } };
@@ -578,8 +578,9 @@ void ClientSession::touch_bag_tap(const touch::BagSpot& spot, int item_id) {
         case touch::BagPart::Repair: bag.chosen = picked; touch_shop_tap(spot); break;
         case touch::BagPart::Gold:
         case touch::BagPart::SideGold:
+            if (!net_game && trade_state() == 7) trade_accept();   // as the classic window's gold button
             bag.gold_up = !gold_was_up;
-            bag.gold = touch_trading() ? std::min<std::int64_t>(net_game->trade.our_gold, character.stats.get(d2d::d2s::kGold)) : 0;
+            bag.gold = touch_trading() ? std::min<std::int64_t>(offered_gold(true), character.stats.get(d2d::d2s::kGold)) : 0;
             bag.gold_part = TouchBag::GoldPart::None;
             break;
         case touch::BagPart::Life: touch_globe_tap({ touch::kLife, -1 }); break;
