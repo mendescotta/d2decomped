@@ -291,7 +291,7 @@ auto ClientSession::lan_client_frame(const Mouse& mouse, Audio& audio, std::uint
                 if (result != LanViewResult::applied) return result;
                 if (lan_times_stale(clock_before, lan_host_clock, bytes)) {
                     d2d::log::info("lan: the host's clock moved on ours: asking for a whole View");
-                    static_cast<void>(lan_client->send_resync());   // a host gone: the next poll says so
+                    if (!lan_client->send_resync()) lan_lost = kLanHostNotAnswering;   // poll() says nothing after this
                 }
                 for (auto cue = cues.due.begin() + std::ptrdiff_t(queued); cue != cues.due.end(); ++cue) cue->when_ms += frame_ms;   // the host's delays, on our clock
                 const std::uint32_t to_ours = lan_host_clock.follow(view.clock_ms, frame_ms);   // the missiles' times too: their animation, motion and end

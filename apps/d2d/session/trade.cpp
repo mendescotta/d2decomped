@@ -8,7 +8,6 @@
 #include "panels/panels.hpp"
 #include "session/lan_trade.hpp"
 
-#include <d2gs/c2s.hpp>
 #include <d2s_items.hpp>
 #include <protocol.hpp>
 
@@ -62,24 +61,13 @@ auto ClientSession::trade_grid_click(int mouse_x, int mouse_y) -> void {
         }
         if (!hero.held) return;
         const auto [column, row] = held_grid_cell(*scene, grid, *hero.held, mouse_x, mouse_y);
-        const std::uint32_t held_id = net_cursor ? net_cursor : net_game->host_item(*hero.held);
-        if (held_id == 0) return;
-        net_game->send_items({ d2d::net::d2gs::c2s::cursor_to_grid(held_id, std::uint32_t(column), std::uint32_t(row), 2) });
-        auto offered = *hero.held;
-        offered.location = d2d::d2s::item_location::kStored;
-        offered.panel = kOurOfferPanel;
-        offered.column = column;
-        offered.row = row;
-        offered.id = int(held_id);
-        net_game->trade.ours.push_back(std::move(offered));
-        hero.held.reset();
-        net_cursor = 0;
+        trade_offer(column, row);
     }
 
 // The request's box, or the window.
 auto ClientSession::draw_player_trade(const Canvas& framebuffer, int mouse_x, int mouse_y) -> void {
         const int state = trade_state();
-        if (state == 0) return;
+        if (state == 0 || touch_barter().shown() || touch_trade_ask().window.shown()) return;   // by touch, drawn elsewhere
         std::vector<d2d::d2s::Item> theirs, ours;
         std::string with;
         std::uint32_t their_gold = 0, our_gold = 0;
@@ -91,9 +79,7 @@ auto ClientSession::draw_player_trade(const Canvas& framebuffer, int mouse_x, in
                 theirs.back().panel = kTheirOfferPanel;
             }
             ours = trade.ours;
-            with = trade.with_name;
-            if (with.empty())
-                if (const auto partner = net_game->units.find(trade.with); partner != net_game->units.end()) with = partner->second.name;
+            with = trade_partner();
             their_gold = trade.their_gold; our_gold = trade.our_gold;
         } else {
             theirs = lan_trade_items(view.trade.theirs, kTheirOfferPanel);
