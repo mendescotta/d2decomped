@@ -128,6 +128,18 @@ int main() try {
     using Ask = FlickLesson::Ask;
     FlickLesson lesson;
     assert(lesson.shows_word() && lesson.ask(true) == Ask::None);
+    const bool unchanged = lesson.saves_now(true);
+    assert(!unchanged && !lesson.unsaved());
+    auto fought = lesson;
+    fought.cast();
+    fought.cast();
+    const bool in_fight = fought.saves_now(false), after = fought.saves_now(true), again = fought.saves_now(true);
+    assert(!in_fight && after && !again && fought.unsaved());        // tried once, and still to save till it's written
+    fought.cast();
+    const bool next_change = fought.saves_now(true);
+    assert(next_change);
+    fought.saved();
+    assert(!fought.unsaved());
     for (int cast = 0; cast < 10; ++cast) lesson.cast();
     assert(!lesson.shows_word() && lesson.ask(false) == Ask::None && lesson.ask(true) == Ask::RemoveButton);
     lesson.answer(Ask::RemoveButton, false);

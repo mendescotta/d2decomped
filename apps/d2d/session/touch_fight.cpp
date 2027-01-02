@@ -118,7 +118,7 @@ void ClientSession::load_touch_settings() {
     if (std::ifstream file(key_dir / kSettingsFile); file) touch_settings = touch::read_settings(std::string{ std::istreambuf_iterator<char>(file), {} });
 }
 
-void ClientSession::save_touch_settings() const {
+void ClientSession::save_touch_settings() {
     if (key_dir.empty()) return;
     const auto path = key_dir / kSettingsFile;
     auto temporary = path;
@@ -129,6 +129,7 @@ void ClientSession::save_touch_settings() const {
     std::error_code error;
     if (file) std::filesystem::rename(temporary, path, error);
     if (!file || error) d2d::log::warn("Touch settings could not be written");
+    else touch_settings.lesson.saved();
 }
 
 /** Drinks a belt column's potion; the belt then fills up again from the bag. */
@@ -335,7 +336,6 @@ void ClientSession::touch_skill_event(std::int64_t finger, touch::Phase phase, f
     if (const auto end = std::exchange(touch_input.flick_end, touch::Input::FlickEnd::None); end != touch::Input::FlickEnd::None) {
         if (end == touch::Input::FlickEnd::Cast) touch_settings.lesson.cast();
         else touch_settings.lesson.miss();
-        save_touch_settings();
     }
     if (phase == touch::Phase::Down && touch_input.owns_skill(finger)) {
         touch_still_x = x;
@@ -390,9 +390,10 @@ void ClientSession::drive_touch_upkeep() {
     if (enemy) { touch_enemy_seen = wall_ms; touch_fighting = touch_fighting || touch_input.pressed_button() >= 0; }
     else if (touch_fighting && wall_ms - touch_enemy_seen >= kFightOverMs) {
         touch_fighting = false;
-        if (touch_settings.lesson.undo_fights > 0) { touch_settings.lesson.fight_over(); save_touch_settings(); }
+        touch_settings.lesson.fight_over();
     }
     const bool calm = !enemy && wall_ms - touch_enemy_seen >= kFightOverMs && pad_field() && !view.dead && touch_input.pressed_button() < 0;
+    if (touch_settings.lesson.saves_now(calm)) save_touch_settings();
     if (enemy) touch_ask = touch::FlickLesson::Ask::None;    // asked again later: nothing covers a fight
     else if (touch_ask == touch::FlickLesson::Ask::None) touch_ask = touch_settings.lesson.ask(calm);
 }
