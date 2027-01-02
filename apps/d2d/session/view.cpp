@@ -652,11 +652,16 @@ Lighting frame_light(const Scene& scene, const View& view, float cam_x, float ca
         const int lit_now = lit(npc, state ? state->mode : std::string_view{});
         lamp_static(key, state ? state->x : npc.x, state ? state->y : npc.y, eased(key, lit_now, lit_now), npc.light_colour);
     }
-    for (const auto& neighbour : view.level->nearby)                  // the torches over the level's edge
+    std::size_t first_state = view.level->npcs.size();                // `states` runs on into the neighbours', in order
+    for (const auto& neighbour : view.level->nearby) {                // the torches over the level's edge
         for (std::size_t i = 0; i < neighbour.level->npcs.size(); ++i) {
             const auto& npc = neighbour.level->npcs[i];
-            lamp_static(7ull << 56 | std::uint64_t(neighbour.level->id) << 32 | i, npc.x + float(neighbour.dx), npc.y + float(neighbour.dy), std::min(lit(npc, {}), 18) * 8, npc.light_colour);
+            const auto* state = first_state + i < states.size() ? &states[first_state + i] : nullptr;
+            const int lit_now = lit(npc, state ? state->mode : std::string_view{});
+            lamp_static(7ull << 56 | std::uint64_t(neighbour.level->id) << 32 | i, npc.x + float(neighbour.dx), npc.y + float(neighbour.dy), std::min(lit_now, 18) * 8, npc.light_colour);
         }
+        first_state += neighbour.level->npcs.size();
+    }
     const bool open_den = view.level->id == d2d::rules::level_ids::kDenOfEvil && den_open(view);
     // FUN_004ae210: every monster unit's, a merc's and a summon's too; type 0 (0x4ae2ea), so the walls shade it.
     const auto monster_lamp = [&](int id, int type, const Npc& npc, const UnitState& unit, bool unique = false) {
